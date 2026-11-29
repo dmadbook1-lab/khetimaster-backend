@@ -9,6 +9,8 @@
 |   PRODUCE   -> crops, fruits, vegetables etc. sold by quantity
 |   EQUIPMENT -> tractors, implements, pumps, hand tools etc.
 |   INPUTS    -> fertilizers, pesticides and other farm chemicals
+|   LIVESTOCK -> live animals (cows, buffaloes, goats, sheep...),
+|                always sold per animal
 |
 | Categories with requiresExpiry: true are chemicals that must carry an
 | expiry date. Expired products cannot be listed or bought.
@@ -18,7 +20,7 @@
 |
 */
 
-export const LISTING_KINDS = ['PRODUCE', 'EQUIPMENT', 'INPUTS'];
+export const LISTING_KINDS = ['PRODUCE', 'EQUIPMENT', 'INPUTS', 'LIVESTOCK'];
 
 export const MARKET_CATEGORIES = [
   // PRODUCE
@@ -179,6 +181,80 @@ export const MARKET_CATEGORIES = [
     examples: ['Vermicompost', 'Cow dung manure', 'Neem oil', 'Bio-fertilizer', 'Jeevamrut'],
   },
   { key: 'other_inputs', label: 'Other Inputs', kind: 'INPUTS', examples: [] },
+
+  /*
+   * LIVESTOCK
+   *
+   * canMilk -> a female (or a mixed group) can have a daily milk yield
+   * gender  -> the category itself fixes the gender
+   */
+  {
+    key: 'cow',
+    label: 'Cows',
+    kind: 'LIVESTOCK',
+    canMilk: true,
+    gender: 'female',
+    examples: ['Gir', 'Sahiwal', 'HF Cross', 'Jersey', 'Deoni'],
+  },
+  {
+    key: 'buffalo',
+    label: 'Buffaloes',
+    kind: 'LIVESTOCK',
+    canMilk: true,
+    examples: ['Murrah', 'Mehsana', 'Jaffarabadi', 'Pandharpuri'],
+  },
+  {
+    key: 'bullock',
+    label: 'Bulls & Bullocks',
+    kind: 'LIVESTOCK',
+    gender: 'male',
+    examples: ['Khillar', 'Red Kandhari', 'Hallikar', 'Ongole'],
+  },
+  {
+    key: 'calf',
+    label: 'Calves & Heifers',
+    kind: 'LIVESTOCK',
+    examples: ['Gir', 'HF Cross', 'Jersey', 'Murrah'],
+  },
+  {
+    key: 'goat',
+    label: 'Goats',
+    kind: 'LIVESTOCK',
+    canMilk: true,
+    examples: ['Osmanabadi', 'Sirohi', 'Jamunapari', 'Boer'],
+  },
+  {
+    key: 'sheep',
+    label: 'Sheep',
+    kind: 'LIVESTOCK',
+    examples: ['Deccani', 'Madgyal', 'Marwari', 'Nellore'],
+  },
+  {
+    key: 'poultry',
+    label: 'Poultry Birds',
+    kind: 'LIVESTOCK',
+    examples: ['Desi', 'Kadaknath', 'Broiler', 'Layer'],
+  },
+  {
+    key: 'camel',
+    label: 'Camels',
+    kind: 'LIVESTOCK',
+    canMilk: true,
+    examples: ['Bikaneri', 'Jaisalmeri', 'Kutchi'],
+  },
+  {
+    key: 'horse',
+    label: 'Horses & Donkeys',
+    kind: 'LIVESTOCK',
+    examples: ['Marwari', 'Kathiawari'],
+  },
+  {
+    key: 'other_livestock',
+    label: 'Other Animals',
+    kind: 'LIVESTOCK',
+    canMilk: true,
+    examples: [],
+  },
 ];
 
 export const MARKET_UNITS = [
@@ -192,16 +268,27 @@ export const MARKET_UNITS = [
   'litre',
   'packet',
   'bottle',
+  'animal',
 ];
+
+/*
+ * The only unit for LIVESTOCK, and not valid for anything else.
+ */
+export const LIVESTOCK_UNIT = 'animal';
 
 /*
  * Units that can only be sold in whole numbers.
  */
-export const DISCRETE_UNITS = ['piece', 'dozen', 'crate', 'bag', 'packet', 'bottle'];
+export const DISCRETE_UNITS = ['piece', 'dozen', 'crate', 'bag', 'packet', 'bottle', 'animal'];
 
 export const EQUIPMENT_CONDITIONS = ['new', 'like_new', 'good', 'fair', 'needs_repair'];
 
 export const PRODUCE_GRADES = ['A', 'B', 'C', 'ungraded'];
+
+/*
+ * 'mixed' is only for a group of animals sold under one listing.
+ */
+export const LIVESTOCK_GENDERS = ['female', 'male', 'mixed'];
 
 export const getCategory = (key) =>
   MARKET_CATEGORIES.find((category) => category.key === key) || null;

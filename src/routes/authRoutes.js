@@ -5,6 +5,8 @@ import {
   verifyOtp,
   completeProfile,
   updateProfile,
+  updateAvatar,
+  removeAvatar,
   refreshAccessToken,
   getMe,
   logout,
@@ -37,6 +39,10 @@ router.put(
   authMiddleware,
   updateProfile,
 );
+
+router.put('/avatar', authMiddleware, updateAvatar);
+
+router.delete('/avatar', authMiddleware, removeAvatar);
 
 /*
 |--------------------------------------------------------------------------

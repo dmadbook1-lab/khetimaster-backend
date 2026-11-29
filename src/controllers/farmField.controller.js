@@ -7,6 +7,7 @@ import {
   generateAdvisoryInBackground,
   touchesAdvisoryInputs,
 } from '../advisory/services/advisory.service.js';
+import {resolveRequestLanguage} from '../advisory/utils/i18n/resolveRequestLanguage.js';
 
 /*
 |--------------------------------------------------------------------------
@@ -382,6 +383,7 @@ export const addField = async (
 
     generateAdvisoryInBackground(
       savedFarmField._id,
+      {language: resolveRequestLanguage(req)},
     );
 
     /*
@@ -907,6 +909,7 @@ export const updateField =
       ) {
         generateAdvisoryInBackground(
           updatedFarm._id,
+          {language: resolveRequestLanguage(req)},
         );
       }
 

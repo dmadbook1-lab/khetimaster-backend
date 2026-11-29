@@ -3,6 +3,7 @@ import { randomInt } from 'crypto';
 
 import Otp from '../models/Otp.js';
 import User from '../models/User.js';
+import { deleteProfilePhoto } from '../utils/profilePhotoStorage.js';
 import RefreshToken from '../models/RefreshToken.js';
 
 import sendOtpEmail from '../services/emailService.js';
@@ -490,6 +491,87 @@ export const updateProfile = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to update profile',
+    });
+  }
+};
+
+/*
+|--------------------------------------------------------------------------
+| PROFILE PHOTO
+|--------------------------------------------------------------------------
+|
+| PUT    /api/auth/avatar  { avatar: https url }   add or change
+| DELETE /api/auth/avatar                          remove
+|
+| The replaced or removed file is deleted from storage when the server
+| has the storage keys (see utils/profilePhotoStorage.js).
+|
+*/
+
+const MAX_AVATAR_URL = 1000;
+
+const saveAvatar = async (userId, avatar) => {
+  // returns the user as it was, to know which file was replaced
+  const previous = await User.findByIdAndUpdate(
+    userId,
+    { $set: { avatar } },
+    { returnDocument: 'before', runValidators: true },
+  );
+
+  if (previous?.avatar && previous.avatar !== avatar) {
+    await deleteProfilePhoto(previous.avatar, userId);
+  }
+
+  return previous;
+};
+
+export const updateAvatar = async (req, res) => {
+  try {
+    const avatar = typeof req.body?.avatar === 'string' ? req.body.avatar.trim() : '';
+
+    if (!/^https:\/\/\S+$/i.test(avatar) || avatar.length > MAX_AVATAR_URL) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid profile photo URL',
+      });
+    }
+
+    if (!(await saveAvatar(req.user.userId, avatar))) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile photo updated',
+      avatar,
+    });
+  } catch (error) {
+    console.error('Update avatar error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update profile photo',
+    });
+  }
+};
+
+export const removeAvatar = async (req, res) => {
+  try {
+    if (!(await saveAvatar(req.user.userId, ''))) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile photo removed',
+      avatar: '',
+    });
+  } catch (error) {
+    console.error('Remove avatar error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove profile photo',
     });
   }
 };

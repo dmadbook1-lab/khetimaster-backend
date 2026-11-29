@@ -11,10 +11,14 @@ import {
   EQUIPMENT_CONDITIONS,
   PRODUCE_GRADES,
   DISCRETE_UNITS,
+  LIVESTOCK_UNIT,
+  LIVESTOCK_GENDERS,
   getCategory,
 } from '../data/marketCategories.js';
 
-const SELLER_FIELDS = 'fullName village taluka district state';
+import { buildLivestockFields } from '../utils/livestockFields.js';
+
+const SELLER_FIELDS = 'fullName avatar village taluka district state';
 
 const MAX_IMAGES = 10;
 
@@ -84,7 +88,7 @@ const buildListingFields = (body, { isCreate, existing = null }) => {
     }
 
     if (existing && existing.kind !== category.kind) {
-      return { error: 'Category cannot be changed between produce and equipment' };
+      return { error: 'Category cannot be changed to a different listing type' };
     }
 
     fields.category = category.key;
@@ -123,10 +127,20 @@ const buildListingFields = (body, { isCreate, existing = null }) => {
   /* UNIT / QUANTITY / PRICE */
 
   if (isCreate || has('unit')) {
-    const unit = body.unit || (kind === 'EQUIPMENT' ? 'piece' : null);
+    const defaultUnit = { EQUIPMENT: 'piece', LIVESTOCK: LIVESTOCK_UNIT }[kind] || null;
+    const unit = body.unit || defaultUnit;
 
     if (!MARKET_UNITS.includes(unit)) {
       return { error: `Unit must be one of: ${MARKET_UNITS.join(', ')}` };
+    }
+
+    if ((kind === 'LIVESTOCK') !== (unit === LIVESTOCK_UNIT)) {
+      return {
+        error:
+          kind === 'LIVESTOCK'
+            ? 'Animals are sold per animal'
+            : `The unit "${LIVESTOCK_UNIT}" is only for livestock`,
+      };
     }
 
     fields.unit = unit;
@@ -135,7 +149,8 @@ const buildListingFields = (body, { isCreate, existing = null }) => {
   const unit = fields.unit || existing?.unit;
 
   if (isCreate || has('quantity')) {
-    const quantity = parseNumber(body.quantity ?? (kind === 'EQUIPMENT' ? 1 : undefined));
+    const singleByDefault = kind === 'EQUIPMENT' || kind === 'LIVESTOCK';
+    const quantity = parseNumber(body.quantity ?? (singleByDefault ? 1 : undefined));
 
     if (quantity === null || !Number.isFinite(quantity) || quantity < 0) {
       return { error: 'A valid quantity is required' };
@@ -282,6 +297,21 @@ const buildListingFields = (body, { isCreate, existing = null }) => {
     }
   }
 
+  /* LIVESTOCK DETAILS */
+
+  if (kind === 'LIVESTOCK') {
+    const livestock = buildLivestockFields(body, {
+      isCreate,
+      existing,
+      category: getCategory(fields.category || existing?.category),
+      quantity: fields.quantity ?? existing?.quantity,
+    });
+
+    if (livestock.error) return { error: livestock.error };
+
+    Object.assign(fields, livestock.fields);
+  }
+
   /* DELIVERY */
 
   if (has('deliveryAvailable')) fields.deliveryAvailable = Boolean(body.deliveryAvailable);
@@ -350,6 +380,7 @@ export const getMarketMeta = async (req, res) => {
     units: MARKET_UNITS,
     equipmentConditions: EQUIPMENT_CONDITIONS,
     produceGrades: PRODUCE_GRADES,
+    livestockGenders: LIVESTOCK_GENDERS,
   });
 };
 
@@ -423,9 +454,9 @@ export const createListing = async (req, res) => {
 | GET /api/market/listings
 |
 | Query params (all optional):
-|   kind            PRODUCE | EQUIPMENT | INPUTS
+|   kind            PRODUCE | EQUIPMENT | INPUTS | LIVESTOCK
 |   category        one key or comma separated keys
-|   search          matches title, variety, brand, model, composition
+|   search          matches title, variety, brand, model, composition, breed
 |   state, district, taluka
 |   minPrice, maxPrice
 |   condition       equipment condition
@@ -481,6 +512,7 @@ export const getListings = async (req, res) => {
           { brand: pattern },
           { model: pattern },
           { composition: pattern },
+          { breed: pattern },
         ],
       });
     }

@@ -7,7 +7,7 @@ import { APP_SCREENS } from '../tools/appScreens.js';
 export const ASSISTANT_NAME = 'AI Guru';
 
 const COMPANY_BLOCK = `KhetiMaster: an all-in-one farming app for Indian farmers.
-Farm monitoring with satellite crop health and a smart advisory for each mapped farm, local weather, live mandi (market) prices, hiring farm labour, renting tractors and machinery, booking agricultural and veterinary doctors, a plant nursery shop, a marketplace to buy and sell produce, equipment and farm inputs, crop disease detection from photos, agriculture news, government schemes, drone spraying services and a farmer community.`;
+Farm monitoring with satellite crop health and a smart advisory for each mapped farm, local weather, live mandi (market) prices, hiring farm labour, renting tractors and machinery, booking agricultural and veterinary doctors, a plant nursery shop, a dairy shop where registered sellers sell milk, ghee, paneer and other dairy products, a marketplace to buy and sell produce, equipment, farm inputs and livestock (cows, buffaloes, goats, sheep and other animals), crop disease detection from photos, agriculture news, government schemes, drone spraying services and a farmer community.`;
 
 const APP_GUIDE = Object.entries(APP_SCREENS)
   .map(([key, screen]) => `• ${key}: ${screen.description}`)

@@ -32,6 +32,8 @@ import advisoryRoutes from './routes/advisory.routes.js';
 import marketRoutes from './routes/marketRoutes.js';
 import marketDealRoutes from './routes/marketDealRoutes.js';
 
+import dairyRoutes from './routes/dairyRoutes.js';
+
 import communityRoutes from './routes/communityRoutes.js';
 
 import { aiGuruRouter, adminAiGuruRouter } from './routes/aiGuruRoutes.js';
@@ -129,6 +131,11 @@ app.use('/api/advisory', advisoryRoutes);
 app.use('/api/market/deals', marketDealRoutes);
 
 app.use('/api/market', marketRoutes);
+
+/*
+ * Dairy products (seller registration, products, cart, orders)
+ */
+app.use('/api/dairy', dairyRoutes);
 
 /*
  * Community (feed posts, reels, comments, follows, profiles)

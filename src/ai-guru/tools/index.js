@@ -13,6 +13,9 @@ import MachineryBooking from '../../models/MachineryBooking.js';
 import DoctorConsultation from '../../models/DoctorConsultation.js';
 import NurseryOrder from '../../models/NurseryOrder.js';
 import MarketDeal from '../../models/MarketDeal.js';
+import DairySeller from '../../models/DairySeller.js';
+import DairyProduct from '../../models/DairyProduct.js';
+import { DAIRY_CATEGORIES } from '../../data/dairyOptions.js';
 import { LISTING_KINDS } from '../../data/marketCategories.js';
 import { getLatestAdvisory } from '../../advisory/services/advisory.service.js';
 import { getFieldConditions } from '../../advisory/client/weather.client.js';
@@ -627,16 +630,89 @@ const findNurseryPlantsTool = tool({
   },
 });
 
+const findDairyProductsTool = tool({
+  name: 'find_dairy_products',
+  description:
+    'Search dairy products people can order on KhetiMaster Dairy: milk, curd, buttermilk, ghee, butter, paneer, cheese and khoa from registered dairy sellers.',
+  parameters: z.object({
+    category: z
+      .enum(Object.keys(DAIRY_CATEGORIES))
+      .nullable()
+      .describe('The kind of dairy product. Null for all.'),
+    query: z.string().nullable().describe('Words from a product name, e.g. "A2 ghee".'),
+    ...locationArgs,
+  }),
+  async execute(args, runContext) {
+    const context = ctx(runContext);
+    const base = { status: 'ACTIVE', stock: { $gt: 0 } };
+
+    if (args.category) base.category = args.category;
+    if (args.query) base.name = containsText(args.query);
+
+    // location belongs to the shop, so find the open shops first
+    const { results, searchedIn } = await findNearby(
+      context,
+      args,
+      'location.',
+      async (filter) => {
+        const shops = await DairySeller.find({
+          status: 'ACTIVE',
+          isOpen: true,
+          user: { $ne: context.userId },
+          ...filter,
+        }).distinct('_id');
+
+        return DairyProduct.find({ ...base, seller: { $in: shops } })
+          .populate('seller', 'businessName location rating totalReviews deliveryAvailable')
+          .sort({ createdAt: -1 })
+          .limit(MAX_RESULTS)
+          .lean();
+      }
+    );
+
+    suggestResults(context, results, {
+      detail: 'dairy_product',
+      list: 'dairy',
+      listLabel: 'Open dairy shop',
+      idParam: 'productId',
+      name: (item) => item.name,
+    });
+
+    return json({
+      searchedIn,
+      products: results.map((item) => ({
+        productId: String(item._id),
+        name: item.name,
+        category: item.category,
+        milk: item.milkType,
+        price: `₹${item.price} per ${item.unit === 'packet' ? `${item.packSize} packet` : item.unit}`,
+        available: `${item.stock} ${item.unit}`,
+        shop: item.seller?.businessName,
+        delivery: Boolean(item.seller?.deliveryAvailable),
+        location: [item.seller?.location?.district, item.seller?.location?.state]
+          .filter(Boolean)
+          .join(', '),
+        rating: item.seller?.totalReviews ? item.seller.rating : null,
+      })),
+    });
+  },
+});
+
 const findMarketListingsTool = tool({
   name: 'find_market_listings',
   description:
-    'Search the KhetiMaster marketplace: produce (grains, vegetables, fruits...), used equipment, and farm inputs (seeds, fertilizer, pesticides) for sale by other farmers and sellers.',
+    'Search the KhetiMaster marketplace: produce (grains, vegetables, fruits...), used equipment, farm inputs (seeds, fertilizer, pesticides) and livestock (cows, buffaloes, bullocks, goats, sheep, poultry...) for sale by other farmers and sellers.',
   parameters: z.object({
-    kind: z.enum(LISTING_KINDS).nullable().describe('PRODUCE, EQUIPMENT or INPUTS. Null for all.'),
+    kind: z
+      .enum(LISTING_KINDS)
+      .nullable()
+      .describe('PRODUCE, EQUIPMENT, INPUTS or LIVESTOCK. Null for all.'),
     query: z
       .string()
       .nullable()
-      .describe('What to look for, e.g. "soybean seed", "used rotavator".'),
+      .describe(
+        'What to look for, e.g. "soybean seed", "used rotavator". For animals use the category (cow, buffalo, bullock, calf, goat, sheep, poultry, camel, horse) or a breed such as "Murrah".'
+      ),
     ...locationArgs,
   }),
   async execute(args, runContext) {
@@ -652,14 +728,20 @@ const findMarketListingsTool = tool({
     if (args.query) {
       const pattern = containsText(args.query);
       base.$and.push({
-        $or: [{ title: pattern }, { category: pattern }, { variety: pattern }, { brand: pattern }],
+        $or: [
+          { title: pattern },
+          { category: pattern },
+          { variety: pattern },
+          { brand: pattern },
+          { breed: pattern },
+        ],
       });
     }
 
     const { results, searchedIn } = await findNearby(context, args, 'location.', (filter) =>
       MarketListing.find({ ...base, ...filter })
         .select(
-          'kind category title variety grade isOrganic brand model condition unit quantity pricePerUnit isNegotiable deliveryAvailable location'
+          'kind category title variety grade isOrganic brand model condition breed gender ageMonths milkYieldPerDay isPregnant isVaccinated unit quantity pricePerUnit isNegotiable deliveryAvailable location'
         )
         .sort({ createdAt: -1 })
         .limit(MAX_RESULTS)
@@ -688,6 +770,12 @@ const findMarketListingsTool = tool({
           item.brand,
           item.model,
           item.condition,
+          item.breed,
+          item.gender,
+          item.ageMonths != null ? `${item.ageMonths} months old` : null,
+          item.milkYieldPerDay != null ? `${item.milkYieldPerDay} litres milk per day` : null,
+          item.isPregnant ? 'pregnant' : null,
+          item.isVaccinated ? 'vaccinated (as stated by seller)' : null,
         ]
           .filter(Boolean)
           .join(', '),
@@ -833,7 +921,7 @@ const openAppScreenTool = tool({
       .string()
       .nullable()
       .describe(
-        'Record id for detail screens (fieldId, labourerId, machineryId, doctorId, plantId, listingId) or the crop name for mandi_crop. Null otherwise.'
+        'Record id for detail screens (fieldId, labourerId, machineryId, doctorId, plantId, listingId, productId) or the crop name for mandi_crop. Null otherwise.'
       ),
   }),
   async execute({ screen, label, id }, runContext) {
@@ -859,6 +947,7 @@ export const aiGuruTools = [
   findMachineryTool,
   findDoctorsTool,
   findNurseryPlantsTool,
+  findDairyProductsTool,
   findMarketListingsTool,
   getMyActivityTool,
   getAgriNewsTool,

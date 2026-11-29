@@ -5,12 +5,14 @@ import FarmAdvisory from '../advisory/models/farmAdvisory.model.js';
 import {
   generateAdvisoryInBackground,
   getLatestAdvisory,
+  isAdvisoryInLanguage,
   isAdvisoryStale,
   isGenerating,
   toClientAdvisory,
 } from '../advisory/services/advisory.service.js';
 import {getFieldConditions} from '../advisory/client/weather.client.js';
 import {fieldCentroid} from '../advisory/core/geometry/farmGeometry.js';
+import {resolveRequestLanguage} from '../advisory/utils/i18n/resolveRequestLanguage.js';
 
 /*
 |--------------------------------------------------------------------------
@@ -35,12 +37,6 @@ const ACTIVITY_TYPES = [
 | HELPERS
 |--------------------------------------------------------------------------
 */
-
-const resolveLanguage = req =>
-  String(req.query.lang || req.headers['accept-language'] || 'en')
-    .slice(0, 3)
-    .split(/[-_,;]/)[0]
-    .toLowerCase() || 'en';
 
 /**
  * Load a farm field and make sure it belongs to the signed-in user.
@@ -98,7 +94,8 @@ const serverError = (res, label, error) => {
 |
 | Returns the latest advisory. When there is none yet, or it is older
 | than ADVISORY_STALE_HOURS, a new one is generated in the background
-| and `generating: true` tells the app to poll again.
+| and `generating: true` tells the app to poll again. The same happens
+| when the stored text is in a different language than the one asked for.
 |
 */
 
@@ -112,10 +109,16 @@ export const getFieldAdvisory = async (req, res) => {
       return;
     }
 
-    const language = resolveLanguage(req);
+    const language = resolveRequestLanguage(req);
     const latest = await getLatestAdvisory(fieldId);
 
-    if (!latest || isAdvisoryStale(latest)) {
+    // Activity text is stored in one language, so a language switch needs
+    // a new advisory. The old one is returned until it is ready.
+    if (
+      !latest ||
+      isAdvisoryStale(latest) ||
+      !isAdvisoryInLanguage(latest, language)
+    ) {
       generateAdvisoryInBackground(fieldId, {language});
     }
 
@@ -150,7 +153,7 @@ export const regenerateFieldAdvisory = async (req, res) => {
     }
 
     generateAdvisoryInBackground(fieldId, {
-      language: resolveLanguage(req),
+      language: resolveRequestLanguage(req),
     });
 
     return res.status(202).json({
@@ -183,7 +186,7 @@ export const getFieldAdvisoryHistory = async (req, res) => {
     }
 
     const limit = Math.min(Number(req.query.limit) || 10, 50);
-    const language = resolveLanguage(req);
+    const language = resolveRequestLanguage(req);
 
     const advisories = await FarmAdvisory.find({farmFieldId: fieldId})
       .sort({createdAt: -1})
@@ -258,7 +261,7 @@ export const getNpkBreakdown = async (req, res) => {
       );
 
     const enriched = toClientAdvisory(advisory, {
-      language: resolveLanguage(req),
+      language: resolveRequestLanguage(req),
       farmField,
     });
 
@@ -394,7 +397,7 @@ export const updateActivityProgress = async (req, res) => {
       success: true,
       message: 'Activity progress updated',
       advisory: toClientAdvisory(advisory.toObject(), {
-        language: resolveLanguage(req),
+        language: resolveRequestLanguage(req),
         farmField,
       }),
     });

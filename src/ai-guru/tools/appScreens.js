@@ -36,9 +36,24 @@ export const APP_SCREENS = {
   nursery_plant: { description: 'One nursery plant to buy', param: 'plantId' },
   nursery_orders: { description: 'Nursery orders the farmer placed' },
   market: { description: 'Marketplace to buy produce, equipment and farm inputs' },
+  market_livestock: {
+    description: 'Cattle market: cows, buffaloes, bullocks, goats, sheep and other animals for sale',
+  },
+  market_sell_livestock: {
+    description: 'List a cow, buffalo, bullock, goat, sheep or other animal for sale',
+  },
   market_listing: { description: 'One marketplace listing', param: 'listingId' },
   market_sell: { description: 'Create a listing to sell produce / equipment / inputs' },
   market_deals: { description: 'The farmer’s marketplace offers and deals' },
+  dairy: {
+    description:
+      'Dairy shop to buy milk, curd, ghee, butter, paneer and cheese from local dairy sellers',
+  },
+  dairy_product: { description: 'One dairy product to order', param: 'productId' },
+  dairy_sell: {
+    description: 'Register as a dairy seller, or manage the dairy shop and add products',
+  },
+  dairy_orders: { description: 'Dairy orders the farmer placed' },
   disease_detection: { description: 'Detect crop disease from a photo' },
   news: { description: 'Agriculture news and articles' },
   gov_schemes: { description: 'Government schemes for farmers' },

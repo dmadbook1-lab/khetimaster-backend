@@ -16,6 +16,10 @@ import NurseryCart from '../models/NurseryCart.js';
 import NurseryOrder from '../models/NurseryOrder.js';
 import MarketListing from '../models/MarketListing.js';
 import MarketDeal from '../models/MarketDeal.js';
+import DairySeller from '../models/DairySeller.js';
+import DairyProduct from '../models/DairyProduct.js';
+import DairyCart from '../models/DairyCart.js';
+import { deleteProfilePhoto } from '../utils/profilePhotoStorage.js';
 import MarketSavedListing from '../models/MarketSavedListing.js';
 import CommunityPost from '../models/CommunityPost.js';
 import CommunityComment from '../models/CommunityComment.js';
@@ -611,6 +615,10 @@ export async function deleteUser(id, adminId) {
     Machinery.deleteMany({ owner: userId }),
     Plant.deleteMany({ 'seller.userId': userId }),
     NurseryCart.deleteMany({ user: userId }),
+    DairyCart.deleteMany({ user: userId }),
+    // orders keep their own copy of what was bought
+    DairyProduct.updateMany({ user: userId }, { $set: { status: 'DELETED' } }),
+    DairySeller.deleteMany({ user: userId }),
     MarketSavedListing.deleteMany({ user: userId }),
     MarketListing.updateMany({ seller: userId }, { $set: { status: 'DELETED' } }),
     CommunityComment.deleteMany({ $or: [{ author: userId }, { post: { $in: postIds } }] }),
@@ -623,6 +631,8 @@ export async function deleteUser(id, adminId) {
     RefreshToken.deleteMany({ userId }),
     Otp.deleteMany({ email: user.email }),
   ]);
+
+  await deleteProfilePhoto(user.avatar, userId);
 
   await user.deleteOne();
 

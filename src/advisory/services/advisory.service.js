@@ -38,6 +38,37 @@ export const isAdvisoryStale = advisory => {
   return ageMs >= ADVISORY_STALE_HOURS * 60 * 60 * 1000;
 };
 
+/** Advisories saved before `language` existed are English. */
+export const isAdvisoryInLanguage = (advisory, language) =>
+  (advisory?.language || 'en') === language;
+
+/**
+ * A language switch replaces a still-fresh advisory with a translated one,
+ * so the farmer's activity progress moves across to it.
+ */
+async function carryOverProgress(previous, advisory) {
+  const done = new Map(
+    (previous.activitiesToDo || [])
+      .filter(activity => activity.progress)
+      .map(activity => [activity.type, activity]),
+  );
+
+  if (!done.size) {
+    return;
+  }
+
+  advisory.activitiesToDo.forEach(activity => {
+    const earlier = done.get(activity.type);
+
+    if (earlier) {
+      activity.progress = earlier.progress;
+      activity.completedAt = earlier.completedAt;
+    }
+  });
+
+  await advisory.save();
+}
+
 async function runPipelineForField(fieldId, language) {
   const farmField = await FarmField.findById(fieldId).lean();
 
@@ -55,6 +86,22 @@ async function runPipelineForField(fieldId, language) {
   const {advisory} = farmField.isBarrenLand
     ? await runBarrenAdvisoryPipeline(options)
     : await runCropAdvisoryPipeline(options);
+
+  // Read after the pipeline so progress saved while it ran is included.
+  const previous = await FarmAdvisory.findOne({
+    farmFieldId: fieldId,
+    _id: {$ne: advisory._id},
+  })
+    .sort({createdAt: -1})
+    .lean();
+
+  if (
+    previous &&
+    !isAdvisoryStale(previous) &&
+    !isAdvisoryInLanguage(previous, language)
+  ) {
+    await carryOverProgress(previous, advisory);
+  }
 
   return advisory;
 }

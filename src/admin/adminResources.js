@@ -16,6 +16,9 @@ import CommunityReaction from '../models/CommunityReaction.js';
 import ArticleCache from '../models/ArticleCache.js';
 import Scheme from '../models/Scheme.js';
 import SoilTest from '../models/SoilTest.js';
+import DairySeller from '../models/DairySeller.js';
+import DairyProduct from '../models/DairyProduct.js';
+import DairyOrder from '../models/DairyOrder.js';
 
 /*
 |--------------------------------------------------------------------------
@@ -224,7 +227,7 @@ export const RESOURCES = {
     model: MarketListing,
     label: 'Listing',
     populate: [{ path: 'seller', select: USER_FIELDS }],
-    search: ['title', 'variety', 'brand', 'description', 'location.district'],
+    search: ['title', 'variety', 'brand', 'breed', 'earTagNumber', 'description', 'location.district'],
     searchUsers: ['seller'],
     filters: ['kind', 'category', 'status', 'isOrganic', 'location.state', 'seller'],
     booleans: ['isOrganic'],
@@ -245,6 +248,50 @@ export const RESOURCES = {
     searchUsers: ['buyer', 'seller'],
     filters: ['status', 'fulfilment', 'buyer', 'seller'],
     sortable: ['createdAt', 'totalAmount'],
+    editable: [],
+    readOnly: true,
+  },
+
+  // status SUSPENDED hides a shop and all its products
+  'dairy-sellers': {
+    model: DairySeller,
+    label: 'Dairy seller',
+    populate: [{ path: 'user', select: USER_FIELDS }],
+    search: ['businessName', 'ownerName', 'phoneNumber', 'fssaiNumber', 'location.district'],
+    searchUsers: ['user'],
+    filters: ['status', 'sellerType', 'location.state', 'user'],
+    sortable: ['createdAt', 'rating', 'completedOrders', 'businessName'],
+    editable: ['status'],
+    statuses: ['ACTIVE', 'SUSPENDED'],
+  },
+
+  'dairy-products': {
+    model: DairyProduct,
+    label: 'Dairy product',
+    populate: [
+      { path: 'seller', select: 'businessName phoneNumber' },
+      { path: 'user', select: USER_FIELDS },
+    ],
+    search: ['name', 'description'],
+    searchUsers: ['user'],
+    filters: ['category', 'status', 'milkType', 'seller', 'user'],
+    sortable: ['createdAt', 'price', 'stock', 'name'],
+    editable: ['status'],
+    statuses: ['ACTIVE', 'PAUSED', 'DELETED'],
+  },
+
+  // Orders reserve and release stock, so the admin panel only reads them
+  'dairy-orders': {
+    model: DairyOrder,
+    label: 'Dairy order',
+    populate: [
+      { path: 'buyer', select: USER_FIELDS },
+      { path: 'seller', select: 'businessName phoneNumber' },
+    ],
+    search: ['items.name', 'deliveryAddress.fullName', 'deliveryAddress.phoneNumber'],
+    searchUsers: ['buyer', 'sellerUser'],
+    filters: ['status', 'fulfilment', 'buyer', 'seller'],
+    sortable: ['createdAt', 'total'],
     editable: [],
     readOnly: true,
   },

@@ -7,7 +7,7 @@ import { closeOpenDeals } from './marketListingController.js';
 
 import { DISCRETE_UNITS } from '../data/marketCategories.js';
 
-const PARTY_FIELDS = 'fullName phoneNumber village taluka district state';
+const PARTY_FIELDS = 'fullName avatar phoneNumber village taluka district state';
 
 /*
  * Treat anything below this as zero stock (avoids float leftovers like

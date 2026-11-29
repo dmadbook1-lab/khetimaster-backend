@@ -6,6 +6,7 @@ import {
   MARKET_UNITS,
   EQUIPMENT_CONDITIONS,
   PRODUCE_GRADES,
+  LIVESTOCK_GENDERS,
 } from '../data/marketCategories.js';
 
 /*
@@ -13,8 +14,9 @@ import {
 | MARKET LISTING
 |--------------------------------------------------------------------------
 |
-| Something a user wants to sell: produce (soybean, onions, apples...)
-| or equipment (tractor, rotavator...).
+| Something a user wants to sell: produce (soybean, onions, apples...),
+| equipment (tractor, rotavator...), farm inputs or livestock (cows,
+| buffaloes, goats, sheep...).
 |
 | quantity is the amount still available. It is reduced atomically when
 | a deal is accepted and restored when an accepted deal is cancelled.
@@ -173,6 +175,89 @@ const marketListingSchema = new mongoose.Schema(
     isSealed: {
       type: Boolean,
       default: true,
+    },
+
+    /*
+    |--------------------------------------------------------------------------
+    | LIVESTOCK DETAILS
+    |--------------------------------------------------------------------------
+    |
+    | One listing is one animal, or a group of similar animals (quantity).
+    | ageMonths / weightKg describe each animal (average for a group).
+    | earTagNumber is the 12 digit Pashu Aadhaar ear tag.
+    |
+    */
+
+    breed: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 100,
+    },
+
+    gender: {
+      type: String,
+      enum: [...LIVESTOCK_GENDERS, null],
+      default: null,
+    },
+
+    ageMonths: {
+      type: Number,
+      min: 0,
+      max: 600,
+      default: null,
+    },
+
+    weightKg: {
+      type: Number,
+      min: 0,
+      max: 2000,
+      default: null,
+    },
+
+    milkYieldPerDay: {
+      type: Number,
+      min: 0,
+      max: 80,
+      default: null,
+    },
+
+    lactationNumber: {
+      type: Number,
+      min: 0,
+      max: 20,
+      default: null,
+    },
+
+    isPregnant: {
+      type: Boolean,
+      default: false,
+    },
+
+    pregnancyMonths: {
+      type: Number,
+      min: 1,
+      max: 15,
+      default: null,
+    },
+
+    isVaccinated: {
+      type: Boolean,
+      default: false,
+    },
+
+    healthNotes: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 500,
+    },
+
+    earTagNumber: {
+      type: String,
+      default: '',
+      trim: true,
+      match: /^(\d{12})?$/,
     },
 
     /*

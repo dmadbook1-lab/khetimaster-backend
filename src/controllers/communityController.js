@@ -5,6 +5,7 @@ import CommunityComment from '../models/CommunityComment.js';
 import CommunityReaction from '../models/CommunityReaction.js';
 import CommunityFollow from '../models/CommunityFollow.js';
 import User from '../models/User.js';
+import { deleteProfilePhoto } from '../utils/profilePhotoStorage.js';
 
 const AUTHOR_FIELDS = 'fullName avatar bio village district state';
 
@@ -786,9 +787,18 @@ export const updateMyProfile = async (req, res) => {
       update.avatar = avatar;
     }
 
+    const previous =
+      update.avatar !== undefined
+        ? await User.findById(getUserId(req)).select('avatar').lean()
+        : null;
+
     const user = await User.findByIdAndUpdate(getUserId(req), { $set: update }, { returnDocument: 'after' })
       .select(AUTHOR_FIELDS)
       .lean();
+
+    if (user && previous?.avatar && previous.avatar !== update.avatar) {
+      await deleteProfilePhoto(previous.avatar, getUserId(req));
+    }
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
