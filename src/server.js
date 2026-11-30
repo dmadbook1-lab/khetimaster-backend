@@ -39,6 +39,8 @@ import communityRoutes from './routes/communityRoutes.js';
 import { aiGuruRouter, adminAiGuruRouter } from './routes/aiGuruRoutes.js';
 
 import adminRoutes from './routes/adminRoutes.js';
+import agriProductRoutes from './routes/agriProductRoutes.js';
+import partnerRoutes from './routes/partnerRoutes.js';
 
 import { startArticleRefreshJob } from './jobs/articleRefreshJob.js';
 import { startAdvisoryRefreshJob } from './jobs/advisoryRefreshJob.js';
@@ -153,6 +155,16 @@ app.use('/api/admin/ai-guru', adminAiGuruRouter);
  * Admin panel (users, farms, bookings, marketplace, community, ...)
  */
 app.use('/api/admin', adminRoutes);
+
+/*
+ * Agri products shop (cart + cash-on-delivery orders)
+ */
+app.use('/api/agri-products', agriProductRoutes);
+
+/*
+ * Partner workspace: the client's own listings, stock and orders
+ */
+app.use('/api/partner', partnerRoutes);
 
 /*
  * Health Check

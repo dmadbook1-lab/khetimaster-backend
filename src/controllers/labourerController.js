@@ -88,7 +88,7 @@ const toPublicLabourer = (labourer) => {
  *
  * Returns { fields } or { error }.
  */
-const buildLabourerFields = (body, { isCreate, existing = null }) => {
+export const buildLabourerFields = (body, { isCreate, existing = null }) => {
   const fields = {};
   const has = (key) => body[key] !== undefined;
 

@@ -26,11 +26,19 @@ const pointSchema = new mongoose.Schema(
 
 const deliveryPartnerSchema = new mongoose.Schema(
   {
+    // the app user; empty for profiles listed from the admin panel
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
-      unique: true,
+      required: function () {
+        return !this.managedBy;
+      },
+    },
+
+    // the admin panel account that listed this profile
+    managedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       index: true,
     },
 
@@ -112,6 +120,12 @@ const deliveryPartnerSchema = new mongoose.Schema(
 
 deliveryPartnerSchema.index({ isActive: 1, district: 1, isOnline: 1 });
 deliveryPartnerSchema.index({ state: 1, district: 1 });
+
+// one profile per app user
+deliveryPartnerSchema.index(
+  { user: 1 },
+  { unique: true, partialFilterExpression: { user: { $type: 'objectId' } } }
+);
 
 const DeliveryPartner = mongoose.model('DeliveryPartner', deliveryPartnerSchema);
 

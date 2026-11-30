@@ -5,6 +5,7 @@ import LabourBooking from '../models/LabourBooking.js';
 import Machinery from '../models/Machinery.js';
 import MachineryBooking from '../models/MachineryBooking.js';
 import Doctor from '../models/Doctor.js';
+import DeliveryPartner from '../models/DeliveryPartner.js';
 import DoctorConsultation from '../models/DoctorConsultation.js';
 import Plant from '../models/Plant.js';
 import NurseryOrder from '../models/NurseryOrder.js';
@@ -143,6 +144,17 @@ export const RESOURCES = {
     booleans: ['isActive'],
     sortable: ['createdAt', 'rating', 'consultationFee', 'totalConsultations', 'fullName'],
     editable: ['isActive', 'availability'],
+  },
+
+  'delivery-partners': {
+    model: DeliveryPartner,
+    label: 'Delivery driver',
+    populate: [{ path: 'user', select: USER_FIELDS }],
+    search: ['fullName', 'phoneNumber', 'vehicleNumber', 'vehicleName', 'district'],
+    filters: ['vehicleType', 'isActive', 'isOnline', 'state'],
+    booleans: ['isActive', 'isOnline'],
+    sortable: ['createdAt', 'rating', 'totalTrips', 'fullName'],
+    editable: ['isActive'],
   },
 
   'labour-bookings': {

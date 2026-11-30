@@ -65,10 +65,11 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
-    // 'admin' unlocks the admin panel APIs (e.g. AI Guru chat history)
+    // 'admin'   super admin: the whole admin panel
+    // 'partner' KhetiMaster client: only their own listings and orders
     role: {
       type: String,
-      enum: ['user', 'admin'],
+      enum: ['user', 'admin', 'partner'],
       default: 'user',
     },
   },

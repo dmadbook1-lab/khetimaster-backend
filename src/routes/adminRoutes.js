@@ -19,6 +19,8 @@ import {
   translateSchemesNow,
 } from '../controllers/adminController.js';
 
+import { listTeam, addPartner, removePartner } from '../controllers/partnerController.js';
+
 import authMiddleware from '../middleware/authMiddleware.js';
 import { requireAdmin } from '../middleware/roleMiddleware.js';
 
@@ -81,6 +83,12 @@ router.post('/soil-tests/:id/refresh', refreshSoilTest);
 router.get('/schemes/summary', getSchemeSummary);
 
 router.post('/schemes/translate', translateSchemesNow);
+
+router.get('/team', listTeam);
+
+router.post('/team', addPartner);
+
+router.delete('/team/:id', removePartner);
 
 router.get('/:resource', listResource);
 

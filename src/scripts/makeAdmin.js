@@ -8,6 +8,7 @@ import User from '../models/User.js';
  * Give a user admin access (admin panel APIs).
  *
  *   npm run make-admin -- someone@example.com
+ *   npm run make-admin -- someone@example.com --partner   (client account)
  *   npm run make-admin -- someone@example.com --revoke
  */
 
@@ -15,6 +16,7 @@ const email = String(process.argv[2] || '')
   .trim()
   .toLowerCase();
 const revoke = process.argv.includes('--revoke');
+const role = revoke ? 'user' : process.argv.includes('--partner') ? 'partner' : 'admin';
 
 if (!email) {
   console.error('Usage: npm run make-admin -- <email> [--revoke]');
@@ -26,7 +28,7 @@ try {
 
   const user = await User.findOneAndUpdate(
     { email },
-    { $set: { role: revoke ? 'user' : 'admin' } },
+    { $set: { role } },
     { returnDocument: 'after' }
   );
 

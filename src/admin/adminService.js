@@ -32,6 +32,7 @@ import AiChatSession from '../models/AiChatSession.js';
 import AiChatMessage from '../models/AiChatMessage.js';
 
 import { RESOURCES, USER_FIELDS } from './adminResources.js';
+import { hidePartnerListings } from '../controllers/partnerController.js';
 
 /*
 |--------------------------------------------------------------------------
@@ -114,7 +115,8 @@ function resourceOf(name) {
 |--------------------------------------------------------------------------
 */
 
-export async function listResource(name, query = {}) {
+// scope: conditions the query string can never override (partner access)
+export async function listResource(name, query = {}, scope = null) {
   const resource = resourceOf(name);
   const { page, limit, skip } = paging(query);
   const filter = { ...dateRange(query) };
@@ -149,6 +151,8 @@ export async function listResource(name, query = {}) {
 
     filter.$or = or.length ? or : [{ _id: null }];
   }
+
+  if (scope && Object.keys(scope).length) filter.$and = [scope];
 
   let finder = resource.model
     .find(filter)
@@ -539,10 +543,11 @@ export async function updateUser(id, body = {}, adminId) {
   }
 
   if (body.role !== undefined) {
-    if (!['user', 'admin'].includes(body.role)) throw new AdminError('Invalid role.');
+    if (!['user', 'admin', 'partner'].includes(body.role)) throw new AdminError('Invalid role.');
     if (String(id) === String(adminId) && body.role !== 'admin') {
       throw new AdminError('You cannot remove your own admin access.', 403);
     }
+    if (user.role === 'partner' && body.role === 'user') await hidePartnerListings(user._id);
     user.role = body.role;
   }
 
@@ -576,6 +581,9 @@ export async function deleteUser(id, adminId) {
   if (!user) throw new AdminError('User not found.', 404);
 
   const userId = user._id;
+
+  // their panel listings must not stay on sale without an owner
+  await hidePartnerListings(userId);
 
   const [farmIds, postIds, sessionIds] = await Promise.all([
     FarmField.find({ user: userId }).distinct('_id'),

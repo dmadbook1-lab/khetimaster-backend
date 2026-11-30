@@ -1,10 +1,13 @@
 import mongoose from 'mongoose';
+import { ensureProviderIndexes } from './providerIndexes.js';
 
 const connectDB = async () => {
   try {
     const connection = await mongoose.connect(process.env.MONGO_URI);
 
     console.log(`MongoDB connected: ${connection.connection.host}`);
+
+    await ensureProviderIndexes();
   } catch (error) {
     console.error(`MongoDB connection failed: ${error.message}`);
 

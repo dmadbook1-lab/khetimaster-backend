@@ -117,7 +117,7 @@ const resolveCustomerDistrict = async (req) => {
  *
  * Returns { fields } or { error }.
  */
-const buildPartnerFields = (body, { isCreate }) => {
+export const buildPartnerFields = (body, { isCreate }) => {
   const fields = {};
   const has = (key) => body[key] !== undefined;
 

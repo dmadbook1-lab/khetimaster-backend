@@ -91,7 +91,7 @@ const unauthorized = (res) =>
  *
  * Returns { fields } or { error }.
  */
-const buildDoctorFields = (body, { isCreate, existing = null }) => {
+export const buildDoctorFields = (body, { isCreate, existing = null }) => {
   const fields = {};
   const has = (key) => body[key] !== undefined;
 

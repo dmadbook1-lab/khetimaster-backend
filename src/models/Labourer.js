@@ -2,11 +2,19 @@ import mongoose from 'mongoose';
 
 const labourerSchema = new mongoose.Schema(
   {
+    // the app user; empty for profiles listed from the admin panel
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
-      unique: true,
+      required: function () {
+        return !this.managedBy;
+      },
+    },
+
+    // the admin panel account that listed this profile
+    managedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       index: true,
     },
 
@@ -179,6 +187,12 @@ labourerSchema.index({
   district: 1,
   taluka: 1,
 });
+
+// one profile per app user
+labourerSchema.index(
+  { user: 1 },
+  { unique: true, partialFilterExpression: { user: { $type: 'objectId' } } }
+);
 
 const Labourer = mongoose.model('Labourer', labourerSchema);
 

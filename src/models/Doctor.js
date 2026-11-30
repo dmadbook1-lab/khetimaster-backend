@@ -8,11 +8,19 @@ const doctorSchema = new mongoose.Schema(
     |--------------------------------------------------------------------------
     */
 
+    // the app user; empty for profiles listed from the admin panel
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
-      unique: true,
+      required: function () {
+        return !this.managedBy;
+      },
+    },
+
+    // the admin panel account that listed this profile
+    managedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       index: true,
     },
 
@@ -273,6 +281,12 @@ doctorSchema.index({
   state: 1,
   district: 1,
 });
+
+// one profile per app user
+doctorSchema.index(
+  { user: 1 },
+  { unique: true, partialFilterExpression: { user: { $type: 'objectId' } } }
+);
 
 const Doctor = mongoose.model(
   'Doctor',

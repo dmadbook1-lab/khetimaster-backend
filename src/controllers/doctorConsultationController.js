@@ -14,7 +14,7 @@ import { toIndianDay, todayInIndia, nowMinutesInIndia } from '../utils/indiaDate
 import { parseTime, MINUTES_PER_DAY } from '../utils/timeOfDay.js';
 
 const DOCTOR_FIELDS =
-  'user fullName profileImage phoneNumber doctorType specialization qualification languages about consultationFee consultationFeeType state district village address rating totalReviews totalConsultations';
+  'user managedBy fullName profileImage phoneNumber doctorType specialization qualification languages about consultationFee consultationFeeType state district village address rating totalReviews totalConsultations';
 
 const FARMER_FIELDS = 'fullName phoneNumber state district village';
 
@@ -95,7 +95,7 @@ const expireStaleRequests = () =>
 
 const getRole = (consultation, userId) => {
   const farmerId = String(consultation.farmer?._id || consultation.farmer);
-  const doctorUserId = String(consultation.doctor?.user || '');
+  const doctorUserId = String(consultation.doctor?.user || consultation.doctor?.managedBy || '');
 
   if (farmerId === String(userId)) return 'farmer';
   if (doctorUserId && doctorUserId === String(userId)) return 'doctor';
@@ -163,7 +163,7 @@ const loadConsultationForUser = async (req, res) => {
     return null;
   }
 
-  const consultation = await DoctorConsultation.findById(id).populate('doctor', 'user');
+  const consultation = await DoctorConsultation.findById(id).populate('doctor', 'user managedBy');
 
   if (!consultation) {
     res.status(404).json({ success: false, message: 'Consultation not found' });
@@ -438,7 +438,7 @@ export const createDoctorConsultation = async (req, res) => {
       });
     }
 
-    if (String(doctor.user) === String(farmerId)) {
+    if (String(doctor.user || doctor.managedBy) === String(farmerId)) {
       return res.status(400).json({
         success: false,
         message: 'You cannot request consultation from your own doctor profile',

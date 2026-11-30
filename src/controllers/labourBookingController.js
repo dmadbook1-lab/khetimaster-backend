@@ -9,7 +9,7 @@ import { toIndianDay, todayInIndia, addDays } from '../utils/indiaDate.js';
 import { parseTime } from '../utils/timeOfDay.js';
 
 const LABOURER_FIELDS =
-  'user fullName phoneNumber profileImage labourType skills experience experienceUnit expectedWage wageType village district state gender age rating totalReviews totalJobsCompleted languages preferredWork';
+  'user managedBy fullName phoneNumber profileImage labourType skills experience experienceUnit expectedWage wageType village district state gender age rating totalReviews totalJobsCompleted languages preferredWork';
 
 const FARMER_FIELDS = 'fullName phoneNumber village taluka district state';
 
@@ -83,7 +83,7 @@ const expireStaleRequests = () =>
 
 const getRole = (booking, userId) => {
   const farmerId = String(booking.farmer?._id || booking.farmer);
-  const labourerUserId = String(booking.labourer?.user || '');
+  const labourerUserId = String(booking.labourer?.user || booking.labourer?.managedBy || '');
 
   if (farmerId === String(userId)) return 'farmer';
   if (labourerUserId && labourerUserId === String(userId)) return 'labourer';
@@ -147,7 +147,7 @@ const loadBookingForUser = async (req, res) => {
     return null;
   }
 
-  const booking = await LabourBooking.findById(id).populate('labourer', 'user');
+  const booking = await LabourBooking.findById(id).populate('labourer', 'user managedBy');
 
   if (!booking) {
     res.status(404).json({ success: false, message: 'Booking not found' });
@@ -363,7 +363,7 @@ export const createLabourBooking = async (req, res) => {
       });
     }
 
-    if (String(labourer.user) === String(farmerId)) {
+    if (String(labourer.user || labourer.managedBy) === String(farmerId)) {
       return res.status(400).json({
         success: false,
         message: 'You cannot book your own labour profile',

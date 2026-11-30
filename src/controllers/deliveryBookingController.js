@@ -29,7 +29,7 @@ import {
 import { haversineKm, parsePoint, roundKm } from '../utils/geo.js';
 
 const PARTNER_FIELDS =
-  'user fullName phoneNumber profileImage vehicleType vehicleName vehicleNumber capacityKg district village state rating totalReviews totalTrips isOnline location lastLocationAt';
+  'user managedBy fullName phoneNumber profileImage vehicleType vehicleName vehicleNumber capacityKg district village state rating totalReviews totalTrips isOnline location lastLocationAt';
 
 const CUSTOMER_FIELDS = 'fullName phoneNumber village taluka district state';
 
@@ -127,7 +127,7 @@ const calculateFare = (partner, distanceKm) => {
  * Returns { error, status } or { quote }.
  */
 const buildQuote = async (body, { partner, customerId }) => {
-  if (String(partner.user) === String(customerId)) {
+  if (String(partner.user || partner.managedBy) === String(customerId)) {
     return { status: 400, error: 'You cannot book yourself' };
   }
 
@@ -296,7 +296,7 @@ const buildQuote = async (body, { partner, customerId }) => {
 const getRole = (booking, userId) => {
   if (String(booking.customer?._id || booking.customer) === String(userId)) return 'customer';
 
-  const partnerUser = String(booking.partner?.user || '');
+  const partnerUser = String(booking.partner?.user || booking.partner?.managedBy || '');
   if (partnerUser && partnerUser === String(userId)) return 'partner';
 
   return null;
@@ -408,7 +408,7 @@ const loadBookingForUser = async (req, res) => {
 
   const booking = await DeliveryBooking.findById(id)
     .select('+deliveryOtp')
-    .populate('partner', 'user fullName vehicleType capacityKg');
+    .populate('partner', 'user managedBy fullName vehicleType capacityKg');
 
   if (!booking) {
     res.status(404).json({ success: false, message: 'Booking not found' });
