@@ -25,6 +25,8 @@ import CommunityPost from '../models/CommunityPost.js';
 import CommunityComment from '../models/CommunityComment.js';
 import CommunityReaction from '../models/CommunityReaction.js';
 import CommunityFollow from '../models/CommunityFollow.js';
+import Community from '../models/Community.js';
+import CommunityMember from '../models/CommunityMember.js';
 import ArticleCache from '../models/ArticleCache.js';
 import Scheme from '../models/Scheme.js';
 import SoilTest from '../models/SoilTest.js';
@@ -248,6 +250,11 @@ export async function deleteResource(name, id) {
 
   const doc = await resource.model.findById(id);
   if (!doc) throw new AdminError(`${resource.label} not found.`, 404);
+
+  // official communities would only be recreated empty on the next start
+  if (name === 'communities' && doc.isOfficial) {
+    throw new AdminError('Official communities cannot be deleted.', 403);
+  }
 
   await resource.beforeDelete?.(doc);
   await doc.deleteOne();
@@ -615,7 +622,13 @@ export async function deleteUser(id, adminId) {
     );
   }
 
+  // their communities stay for the other members, just without an owner
+  const joinedIds = await CommunityMember.find({ user: userId }).distinct('community');
+  await Community.updateMany({ _id: { $in: joinedIds }, membersCount: { $gt: 0 } }, { $inc: { membersCount: -1 } });
+  await Community.updateMany({ owner: userId }, { $set: { owner: null } });
+
   await Promise.all([
+    CommunityMember.deleteMany({ user: userId }),
     FarmAdvisory.deleteMany({ farmFieldId: { $in: farmIds } }),
     FarmField.deleteMany({ user: userId }),
     Labourer.deleteMany({ user: userId }),

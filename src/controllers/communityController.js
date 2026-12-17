@@ -5,6 +5,8 @@ import CommunityComment from '../models/CommunityComment.js';
 import CommunityReaction from '../models/CommunityReaction.js';
 import CommunityFollow from '../models/CommunityFollow.js';
 import User from '../models/User.js';
+import Community from '../models/Community.js';
+import CommunityMember from '../models/CommunityMember.js';
 import { deleteProfilePhoto } from '../utils/profilePhotoStorage.js';
 
 const AUTHOR_FIELDS = 'fullName avatar bio village district state';
@@ -25,17 +27,17 @@ const MAX_BIO = 150;
 |--------------------------------------------------------------------------
 */
 
-const getUserId = (req) => req.user?.userId || null;
+export const getUserId = (req) => req.user?.userId || null;
 
-const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+export const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const trimString = (value) => (typeof value === 'string' ? value.trim() : '');
+export const trimString = (value) => (typeof value === 'string' ? value.trim() : '');
 
-const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim());
+export const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim());
 
-const getPaging = (query, defaultLimit = 12) => {
+export const getPaging = (query, defaultLimit = 12) => {
   const page = Math.max(parseInt(query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(query.limit, 10) || defaultLimit, 1), 50);
 
@@ -68,9 +70,14 @@ const publicUser = (user) => ({
  *
  * Returns { media } or { error }.
  */
-const buildMedia = (type, body) => {
+const buildMedia = (type, body, caption) => {
+  // a text-only update
+  if (type === 'post' && !body.media?.length && caption) {
+    return { media: [] };
+  }
+
   if (!Array.isArray(body.media) || body.media.length === 0) {
-    return { error: type === 'reel' ? 'A video is required for a reel' : 'Add at least one photo or video' };
+    return { error: type === 'reel' ? 'A video is required for a reel' : 'Write something or add a photo or video' };
   }
 
   if (type === 'reel' && body.media.length !== 1) {
@@ -121,14 +128,23 @@ const decoratePosts = async (posts, userId) => {
   const postIds = posts.map((post) => post._id);
   const authorIds = [...new Set(posts.map((post) => String(post.author?._id || post.author)))];
 
-  const [reactions, follows] = await Promise.all([
+  const communityIds = posts.map((post) => post.community).filter(Boolean);
+
+  const [reactions, follows, communities] = await Promise.all([
     CommunityReaction.find({ user: userId, post: { $in: postIds } })
       .select('post kind')
       .lean(),
     CommunityFollow.find({ follower: userId, following: { $in: authorIds } })
       .select('following')
       .lean(),
+    communityIds.length
+      ? Community.find({ _id: { $in: communityIds } })
+          .select('name owner')
+          .lean()
+      : [],
   ]);
+
+  const communitiesById = new Map(communities.map((community) => [String(community._id), community]));
 
   const liked = new Set(reactions.filter((r) => r.kind === 'like').map((r) => String(r.post)));
   const saved = new Set(reactions.filter((r) => r.kind === 'save').map((r) => String(r.post)));
@@ -138,8 +154,17 @@ const decoratePosts = async (posts, userId) => {
     const author = post.author && post.author._id ? post.author : { _id: post.author };
     const authorId = String(author._id);
 
+    const community = communitiesById.get(String(post.community));
+
     return {
       ...post,
+      community: community
+        ? {
+            _id: community._id,
+            name: community.name,
+            canModerate: String(community.owner) === String(userId),
+          }
+        : null,
       author: {
         ...publicUser(author),
         isFollowing: followed.has(authorId),
@@ -154,7 +179,7 @@ const decoratePosts = async (posts, userId) => {
 const findPosts = (filter, { skip, limit }) =>
   CommunityPost.find(filter).populate('author', AUTHOR_FIELDS).sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
 
-const sendPostPage = async (res, userId, filter, paging) => {
+export const sendPostPage = async (res, userId, filter, paging) => {
   const [posts, total] = await Promise.all([findPosts(filter, paging), CommunityPost.countDocuments(filter)]);
 
   return res.status(200).json({
@@ -167,7 +192,7 @@ const sendPostPage = async (res, userId, filter, paging) => {
   });
 };
 
-const serverError = (res, label, message, error) => {
+export const serverError = (res, label, message, error) => {
   console.error(`${label}:`, error);
 
   return res.status(500).json({ success: false, message, error: error.message });
@@ -192,7 +217,8 @@ export const getFeed = async (req, res) => {
     const userId = getUserId(req);
     const { type, scope, hashtag } = req.query;
 
-    const filter = {};
+    // community posts are only shown inside their community
+    const filter = { community: null };
 
     if (POST_TYPES.includes(type)) filter.type = type;
 
@@ -279,13 +305,26 @@ export const createPost = async (req, res) => {
       return res.status(400).json({ success: false, message: `Caption must be at most ${MAX_CAPTION} characters` });
     }
 
-    const { media, error } = buildMedia(type, req.body);
+    const { media, error } = buildMedia(type, req.body, caption);
 
     if (error) {
       return res.status(400).json({ success: false, message: error });
     }
 
+    const communityId = req.body.communityId || null;
+
+    if (communityId) {
+      if (type !== 'post') {
+        return res.status(400).json({ success: false, message: 'Reels cannot be posted in a community' });
+      }
+
+      if (!isValidId(communityId) || !(await CommunityMember.exists({ community: communityId, user: userId }))) {
+        return res.status(403).json({ success: false, message: 'Join this community to post in it' });
+      }
+    }
+
     const post = await CommunityPost.create({
+      community: communityId,
       author: userId,
       type,
       caption,
@@ -293,6 +332,10 @@ export const createPost = async (req, res) => {
       hashtags: extractHashtags(caption),
       location: trimString(req.body.location).slice(0, 100),
     });
+
+    if (communityId) {
+      await Community.updateOne({ _id: communityId }, { $set: { lastPostAt: post.createdAt } });
+    }
 
     const populated = await CommunityPost.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
     const [decorated] = await decoratePosts([populated], userId);
@@ -358,6 +401,10 @@ export const updatePost = async (req, res) => {
         return res.status(400).json({ success: false, message: `Caption must be at most ${MAX_CAPTION} characters` });
       }
 
+      if (!caption && !post.media.length) {
+        return res.status(400).json({ success: false, message: 'A text post cannot be empty' });
+      }
+
       post.caption = caption;
       post.hashtags = extractHashtags(caption);
     }
@@ -388,7 +435,13 @@ export const deletePost = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid post ID' });
     }
 
-    const post = await CommunityPost.findOneAndDelete({ _id: id, author: getUserId(req) });
+    const userId = getUserId(req);
+    const ownedIds = await Community.find({ owner: userId }).distinct('_id');
+
+    const post = await CommunityPost.findOneAndDelete({
+      _id: id,
+      $or: [{ author: userId }, { community: { $in: ownedIds } }],
+    });
 
     if (!post) {
       return res.status(404).json({ success: false, message: 'Post not found' });
@@ -607,6 +660,12 @@ export const addComment = async (req, res) => {
 
     if (text.length > MAX_COMMENT) {
       return res.status(400).json({ success: false, message: `Comment must be at most ${MAX_COMMENT} characters` });
+    }
+
+    const target = await CommunityPost.findById(id).select('community').lean();
+
+    if (target?.community && !(await CommunityMember.exists({ community: target.community, user: userId }))) {
+      return res.status(403).json({ success: false, message: 'Join this community to comment' });
     }
 
     const post = await CommunityPost.findByIdAndUpdate(id, { $inc: { commentsCount: 1 } }, { returnDocument: 'after' })

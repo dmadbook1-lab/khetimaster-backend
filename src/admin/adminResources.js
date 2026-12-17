@@ -14,6 +14,8 @@ import MarketDeal from '../models/MarketDeal.js';
 import CommunityPost from '../models/CommunityPost.js';
 import CommunityComment from '../models/CommunityComment.js';
 import CommunityReaction from '../models/CommunityReaction.js';
+import Community from '../models/Community.js';
+import { deleteCommunityContent } from '../services/communityService.js';
 import ArticleCache from '../models/ArticleCache.js';
 import Scheme from '../models/Scheme.js';
 import SoilTest from '../models/SoilTest.js';
@@ -308,10 +310,28 @@ export const RESOURCES = {
     readOnly: true,
   },
 
+  communities: {
+    model: Community,
+    label: 'Community',
+    populate: [{ path: 'owner', select: USER_FIELDS }],
+    search: ['name', 'description'],
+    searchUsers: ['owner'],
+    filters: ['isOfficial', 'owner'],
+    booleans: ['isOfficial'],
+    sortable: ['createdAt', 'membersCount', 'lastPostAt'],
+    editable: [],
+    beforeDelete: async (doc) => {
+      await deleteCommunityContent(doc._id);
+    },
+  },
+
   'community-posts': {
     model: CommunityPost,
     label: 'Post',
-    populate: [{ path: 'author', select: USER_FIELDS }],
+    populate: [
+      { path: 'author', select: USER_FIELDS },
+      { path: 'community', select: 'name' },
+    ],
     search: ['caption', 'hashtags', 'location'],
     searchUsers: ['author'],
     filters: ['type', 'author'],

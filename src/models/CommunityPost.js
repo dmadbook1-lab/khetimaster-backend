@@ -53,6 +53,13 @@ const communityPostSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Set when posted inside a community; null for the public feed
+    community: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Community',
+      default: null,
+    },
+
     type: {
       type: String,
       enum: ['post', 'reel'],
@@ -120,6 +127,7 @@ const communityPostSchema = new mongoose.Schema(
 );
 
 communityPostSchema.index({ type: 1, createdAt: -1 });
+communityPostSchema.index({ community: 1, createdAt: -1 });
 communityPostSchema.index({ author: 1, type: 1, createdAt: -1 });
 
 const CommunityPost = mongoose.model('CommunityPost', communityPostSchema);

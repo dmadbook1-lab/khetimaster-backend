@@ -27,6 +27,17 @@ import {
   search,
 } from '../controllers/communityController.js';
 
+import {
+  getCommunities,
+  getCommunity,
+  createCommunity,
+  updateCommunity,
+  deleteCommunity,
+  joinCommunity,
+  leaveCommunity,
+  getCommunityPosts,
+} from '../controllers/communityGroupController.js';
+
 import authMiddleware from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -46,6 +57,28 @@ router.get('/reel-creators', getReelCreators);
 router.get('/search', search);
 
 router.get('/saved', getSavedPosts);
+
+/*
+|--------------------------------------------------------------------------
+| COMMUNITIES (groups)
+|--------------------------------------------------------------------------
+*/
+
+router.get('/groups', getCommunities);
+
+router.post('/groups', createCommunity);
+
+router.get('/groups/:id', getCommunity);
+
+router.patch('/groups/:id', updateCommunity);
+
+router.delete('/groups/:id', deleteCommunity);
+
+router.post('/groups/:id/join', joinCommunity);
+
+router.delete('/groups/:id/join', leaveCommunity);
+
+router.get('/groups/:id/posts', getCommunityPosts);
 
 /*
 |--------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { ensureProviderIndexes } from './providerIndexes.js';
+import { ensureOfficialCommunities } from '../services/communityService.js';
 
 const connectDB = async () => {
   try {
@@ -8,6 +9,7 @@ const connectDB = async () => {
     console.log(`MongoDB connected: ${connection.connection.host}`);
 
     await ensureProviderIndexes();
+    await ensureOfficialCommunities();
   } catch (error) {
     console.error(`MongoDB connection failed: ${error.message}`);
 
