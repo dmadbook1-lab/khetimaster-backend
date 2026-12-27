@@ -44,14 +44,19 @@ export const extractSampleIds = (value, found = []) => {
 
 export async function createBooking(sample, fieldOfficerId) {
   const body = { data: [sample] };
-  if (fieldOfficerId) body.metadata = { field_officer_id: fieldOfficerId };
-  const { data } = await client().post('/partner-v2/booking', body);
+  const config = {};
+  if (fieldOfficerId) {
+    body.metadata = { field_officer_id: fieldOfficerId };
+    config.headers = { field_officer_id: fieldOfficerId };
+  }
+  const { data } = await client().post('/partner-v2/booking', body, config);
   return { raw: data, sampleIds: extractSampleIds(data) };
 }
 
-// The API answers 200 with { report_status: 'P', message: 'Report under
-// processing' } while the sample is still being tested (the guide only
-// mentions 404), so a response only counts as a report once it is final.
+// Guide: a report is only final when report_status === 'S'. While the lab
+// works the API answers 200 with 'P' (processing; also UR / UF while
+// finalising) or 'R' (under review); 404 means the sample id is unknown or
+// outside this partner's scope.
 export const isFinalReport = (data) => {
   if (!data || typeof data !== 'object') return false;
   if (data.report_status !== undefined) return data.report_status === 'S';
@@ -60,15 +65,28 @@ export const isFinalReport = (data) => {
   );
 };
 
-// Returns the final report, or null while it is not ready yet.
+// Returns { report, reportStatus, message }; report is null until final.
 export async function fetchReport(sampleId) {
   try {
     const { data } = await client().get(
       `/partner-v2/reportdata/sampleid/${encodeURIComponent(sampleId)}`,
     );
-    return isFinalReport(data) ? data : null;
+    if (isFinalReport(data)) return { report: data, reportStatus: 'S', message: '' };
+    return {
+      report: null,
+      reportStatus: String(data?.report_status ?? 'P'),
+      message: String(data?.message ?? ''),
+    };
   } catch (error) {
-    if (error.response?.status === 404) return null;
+    if (error.response?.status === 404) {
+      return { report: null, reportStatus: 'NF', message: 'Sample not found' };
+    }
     throw error;
   }
+}
+
+// Existing farms for a farmer (lets a booking link to a farm already on file).
+export async function fetchFarmsByMobile(mobileNo) {
+  const { data } = await client().get(`/partner-v2/farms/${encodeURIComponent(mobileNo)}`);
+  return Array.isArray(data) ? data : [];
 }

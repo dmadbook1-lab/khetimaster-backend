@@ -5,7 +5,7 @@ import Scheme from '../models/Scheme.js';
 
 /*
  * Translates scheme text into Hindi and Marathi with the OpenAI API
- * (same OPENAI_API_KEY / OPENAI_MODEL as AI Guru) and stores it on the
+ * (same OPENAI_API_KEY as AI Guru) and stores it on the
  * scheme as `translations.hi` / `translations.mr`.
  *
  * Only schemes whose English text changed since the last translation are
@@ -14,7 +14,7 @@ import Scheme from '../models/Scheme.js';
 
 export const LANGUAGES = { hi: 'Hindi', mr: 'Marathi' };
 
-const TEXT_FIELDS = ['name', 'category', 'level', 'desc'];
+const TEXT_FIELDS = ['name', 'category', 'level', 'desc', 'changeNote', 'state'];
 const LIST_FIELDS = ['benefits', 'eligibility', 'exclusions', 'documents', 'steps'];
 
 // The English text that gets translated, in a stable shape.
@@ -33,7 +33,7 @@ const translateOne = async (source, langName) => {
   const { data } = await axios.post(
     'https://api.openai.com/v1/chat/completions',
     {
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      model: process.env.KNOWLEDGE_MODEL || 'gpt-4.1-mini',
       temperature: 0.2,
       response_format: { type: 'json_object' },
       messages: [

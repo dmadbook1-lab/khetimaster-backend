@@ -11,7 +11,7 @@ import {
   getResource,
   updateResource,
   deleteResource,
-  refreshArticlesNow,
+  prepareKnowledgeNow,
   refreshSoilTest,
   syncSoilTests,
   getSoilTestSummary,
@@ -37,7 +37,7 @@ import { requireAdmin } from '../middleware/roleMiddleware.js';
 | PATCH  /api/admin/users/:id                    profile fields, role
 | DELETE /api/admin/users/:id                    account + owned content
 |
-| POST   /api/admin/articles/refresh
+| POST   /api/admin/knowledge/prepare
 |
 | GET    /api/admin/soil-tests/summary
 | POST   /api/admin/soil-tests/sync               check every booked test for a report
@@ -72,7 +72,7 @@ router.patch('/users/:id', updateUser);
 
 router.delete('/users/:id', deleteUser);
 
-router.post('/articles/refresh', refreshArticlesNow);
+router.post('/knowledge/prepare', prepareKnowledgeNow);
 
 router.get('/soil-tests/summary', getSoilTestSummary);
 

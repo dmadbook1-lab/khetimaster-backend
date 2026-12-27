@@ -27,7 +27,7 @@ import CommunityReaction from '../models/CommunityReaction.js';
 import CommunityFollow from '../models/CommunityFollow.js';
 import Community from '../models/Community.js';
 import CommunityMember from '../models/CommunityMember.js';
-import ArticleCache from '../models/ArticleCache.js';
+import KnowledgeDay from '../models/KnowledgeDay.js';
 import Scheme from '../models/Scheme.js';
 import SoilTest from '../models/SoilTest.js';
 import AiChatSession from '../models/AiChatSession.js';
@@ -764,7 +764,7 @@ export async function getDashboard() {
     Plant.countDocuments(),
     MarketListing.countDocuments({ status: 'ACTIVE' }),
     CommunityPost.countDocuments(),
-    ArticleCache.countDocuments(),
+    KnowledgeDay.countDocuments(),
     Scheme.countDocuments({ isActive: true }),
     SoilTest.countDocuments(),
     countBy(SoilTest, 'status'),
@@ -892,7 +892,6 @@ const OPTION_SOURCES = {
   'machinery.state': [Machinery, 'state'],
   'doctors.state': [Doctor, 'state'],
   'plants.category': [Plant, 'category'],
-  'articles.category': [ArticleCache, 'category'],
   'schemes.category': [Scheme, 'category'],
   'schemes.level': [Scheme, 'level'],
   'soil-tests.state': [SoilTest, 'state'],

@@ -17,6 +17,10 @@ import mongoose from 'mongoose';
 
 import Machinery from '../models/Machinery.js';
 import MachineryBooking from '../models/MachineryBooking.js';
+import DroneService from '../models/DroneService.js';
+import DroneBooking from '../models/DroneBooking.js';
+import FinanceProduct from '../models/FinanceProduct.js';
+import FinanceApplication from '../models/FinanceApplication.js';
 import Plant from '../models/Plant.js';
 import MarketListing from '../models/MarketListing.js';
 import DairyProduct from '../models/DairyProduct.js';
@@ -33,6 +37,12 @@ import {
   updateMyMachinery,
   getMachineryMeta,
 } from './machineryController.js';
+import { createDrone, updateMyDrone, getDroneMeta } from './droneController.js';
+import {
+  createProduct as createFinanceProduct,
+  updateMyProduct as updateFinanceProduct,
+  getFinanceMeta,
+} from './financeController.js';
 import { createPlant, updatePlant, getNurseryMeta } from './nurseryController.js';
 import {
   createListing,
@@ -109,6 +119,38 @@ const SERVICES = {
         throw new ApiError('This machine has bookings. Hide it instead of deleting it.', 409);
       }
       await Machinery.deleteOne({ _id: req.params.id });
+      res.json({ success: true, deletedId: req.params.id });
+    }),
+  },
+
+  drones: {
+    model: DroneService,
+    ownerField: 'owner',
+    label: 'drone service',
+    meta: getDroneMeta,
+    create: createDrone,
+    update: updateMyDrone,
+    remove: handleApi('Failed to delete the drone service', async (req, res) => {
+      if (await DroneBooking.exists({ drone: req.params.id })) {
+        throw new ApiError('This drone service has bookings. Hide it instead of deleting it.', 409);
+      }
+      await DroneService.deleteOne({ _id: req.params.id });
+      res.json({ success: true, deletedId: req.params.id });
+    }),
+  },
+
+  finance: {
+    model: FinanceProduct,
+    ownerField: 'owner',
+    label: 'loan or insurance product',
+    meta: getFinanceMeta,
+    create: createFinanceProduct,
+    update: updateFinanceProduct,
+    remove: handleApi('Failed to delete the product', async (req, res) => {
+      if (await FinanceApplication.exists({ product: req.params.id })) {
+        throw new ApiError('This product has applications. Hide it instead of deleting it.', 409);
+      }
+      await FinanceProduct.deleteOne({ _id: req.params.id });
       res.json({ success: true, deletedId: req.params.id });
     }),
   },

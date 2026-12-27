@@ -16,7 +16,6 @@ import CommunityComment from '../models/CommunityComment.js';
 import CommunityReaction from '../models/CommunityReaction.js';
 import Community from '../models/Community.js';
 import { deleteCommunityContent } from '../services/communityService.js';
-import ArticleCache from '../models/ArticleCache.js';
 import Scheme from '../models/Scheme.js';
 import SoilTest from '../models/SoilTest.js';
 import DairySeller from '../models/DairySeller.js';
@@ -363,16 +362,6 @@ export const RESOURCES = {
         { $inc: { commentsCount: -1 } }
       );
     },
-  },
-
-  articles: {
-    model: ArticleCache,
-    label: 'Article',
-    search: ['title', 'description', 'category'],
-    filters: ['source', 'category'],
-    sortable: ['publishedAt', 'cachedAt', 'title'],
-    defaultSort: { publishedAt: -1 },
-    editable: [],
   },
 
   schemes: {

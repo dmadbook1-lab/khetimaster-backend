@@ -1,4 +1,6 @@
 import Scheme from '../models/Scheme.js';
+import SchemeNews from '../models/SchemeNews.js';
+import { updateSchemes } from '../services/schemeUpdater.js';
 import { LANGUAGES, translateSchemes } from '../services/schemeTranslator.js';
 
 const LIST_FIELDS = ['benefits', 'eligibility', 'exclusions', 'documents', 'steps'];
@@ -13,11 +15,12 @@ const pickLang = (req) => {
 // Shape the app expects: `id` is the slug, internals are hidden. When a
 // translation exists for `lang` it replaces the English text.
 const toClient = (doc, lang = 'en') => {
-  const { slug, _id, __v, order, isActive, createdAt, updatedAt, translations, translatedHash, ...rest } = doc;
+  const { slug, _id, __v, order, isActive, createdAt, updatedAt, translations, translatedHash, previous, checkedAt, ...rest } = doc;
   const out = { id: slug, ...rest, updatedAt, lang: 'en' };
   const tr = lang !== 'en' ? translations?.[lang] : null;
   if (tr) {
-    for (const f of ['name', 'category', 'level', 'desc']) if (tr[f]) out[f] = tr[f];
+    for (const f of ['name', 'desc', 'changeNote', 'state']) if (tr[f]) out[f] = tr[f];
+    if (tr.category) out.category = tr.category;
     for (const f of LIST_FIELDS) if (tr[f]?.length === out[f]?.length) out[f] = tr[f];
     // English category stays available as a stable key for filtering
     out.categoryKey = doc.category;
@@ -106,4 +109,25 @@ export async function runTranslation(req, res) {
     console.error('Translate schemes error:', error);
     return res.status(500).json({ success: false, message: error.message });
   }
+}
+
+// What is new: today's (or the latest) headlines in the app language.
+export async function getSchemeUpdates(req, res) {
+  try {
+    const lang = pickLang(req);
+    const day = await SchemeNews.findOne({ lang }).sort({ date: -1 }).lean();
+    return res.status(200).json({
+      success: true,
+      data: { date: day?.date || null, news: day?.items || [] },
+    });
+  } catch (error) {
+    console.error('Scheme updates error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to fetch scheme updates' });
+  }
+}
+
+// Admin: run the daily research now.
+export async function runUpdate(req, res) {
+  updateSchemes().catch((error) => console.error('Scheme update failed:', error.message));
+  return res.status(202).json({ success: true, message: 'Scheme update started' });
 }

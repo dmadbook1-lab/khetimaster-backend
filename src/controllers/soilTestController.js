@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
 
 import SoilTest from '../models/SoilTest.js';
+import FarmField from '../models/farmField.model.js';
 import User from '../models/User.js';
 import { createBooking, fetchReport, isConfigured } from '../services/ekosightService.js';
 
-const REFRESH_AFTER_MS = 10 * 60 * 1000;
+const REFRESH_AFTER_MS = 15 * 1000;
 
 const text = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -47,6 +48,18 @@ const validate = (b) => {
   };
 };
 
+// Farm boundary for the lab (needs 3+ points); the lab then creates the farm profile.
+const boundaryOf = async (farmFieldId, userId) => {
+  if (!farmFieldId) return null;
+  const farm = await FarmField.findOne({ _id: farmFieldId, user: userId }).select('field').lean();
+  const points = (farm?.field || []).filter(
+    (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng),
+  );
+  return points.length >= 3
+    ? { data: points.map((p) => ({ latitude: p.lat, longitude: p.lng })) }
+    : null;
+};
+
 const toClient = (doc) => {
   const { __v, bookingResponse, ...rest } = doc;
   return rest;
@@ -56,7 +69,9 @@ const toClient = (doc) => {
 export async function syncReport(test) {
   test.lastCheckedAt = new Date();
   if (test.sampleId) {
-    const report = await fetchReport(test.sampleId);
+    const { report, reportStatus, message } = await fetchReport(test.sampleId);
+    test.partnerStatus = reportStatus;
+    test.partnerMessage = message;
     if (report) {
       test.report = report;
       test.reportFetchedAt = new Date();
@@ -81,6 +96,8 @@ export async function createSoilTest(req, res) {
     const user = await User.findById(userId).select('_id').lean();
     if (!user) return res.status(401).json({ success: false, message: 'User not found' });
 
+    const coordinates = await boundaryOf(value.farmField, userId);
+
     const partner = await createBooking({
       first_name: value.firstName,
       last_name: value.lastName,
@@ -90,13 +107,15 @@ export async function createSoilTest(req, res) {
       city: value.city,
       state: value.state,
       pincode: value.pincode,
+      sample_type: 'SOIL',
       farm_size: value.farmSize,
       farm_size_unit: value.farmSizeUnit,
       previous_crop: value.previousCrop,
       next_crop: value.nextCrop,
       comment: value.comment || String(userId),
       test_status: 'Pending',
-    });
+      ...(coordinates && { coordinates }),
+    }, String(process.env.EKOSIGHT_FIELD_OFFICER_ID ?? '').trim());
 
     if (!partner.sampleIds.length) {
       console.error('Soil booking: no sample id found in partner response:', JSON.stringify(partner.raw));
@@ -144,7 +163,7 @@ export async function getSoilTest(req, res) {
     const test = await SoilTest.findOne({ _id: req.params.id, user: req.user.userId });
     if (!test) return res.status(404).json({ success: false, message: 'Soil test not found' });
 
-    // Opening a pending test checks for a finished report (at most every 10 min).
+    // Opening a pending test checks for a finished report (at most every 15 sec).
     const stale = !test.lastCheckedAt || Date.now() - test.lastCheckedAt.getTime() > REFRESH_AFTER_MS;
     if (test.status === 'booked' && test.sampleId && stale && isConfigured()) {
       try {

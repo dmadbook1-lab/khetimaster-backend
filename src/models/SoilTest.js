@@ -30,6 +30,7 @@ const soilTestSchema = new mongoose.Schema(
     farmSizeUnit: { type: String, enum: ['Acres', 'Hectares'], required: true },
     previousCrop: { type: String, required: true, trim: true },
     nextCrop: { type: String, required: true, trim: true },
+    sampleType: { type: String, enum: ['SOIL', 'WATER'], default: 'SOIL' },
     comment: { type: String, default: '', trim: true },
 
     status: { type: String, enum: ['booked', 'completed'], default: 'booked', index: true },
@@ -39,6 +40,9 @@ const soilTestSchema = new mongoose.Schema(
 
     report: { type: mongoose.Schema.Types.Mixed, default: null },
     reportFetchedAt: { type: Date, default: null },
+    // Last status the lab reported: P processing, R under review, NF not found
+    partnerStatus: { type: String, default: '' },
+    partnerMessage: { type: String, default: '' },
     lastCheckedAt: { type: Date, default: null },
   },
   { timestamps: true },

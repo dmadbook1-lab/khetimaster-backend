@@ -39,6 +39,16 @@ const schemeSchema = new mongoose.Schema(
     translatedHash: { type: String, default: '' },
     translatedAt: { type: Date },
 
+    // kept current by services/schemeUpdater.js
+    state: { type: String, default: '' },
+    sourceUrl: { type: String, default: '' }, // official page last read
+    verifiedAt: { type: Date },
+    checkedAt: { type: Date }, // last re-check, confirmed or not
+    auto: { type: Boolean, default: false }, // found by web research
+    changeNote: { type: String, default: '' },
+    changedAt: { type: Date },
+    previous: { type: mongoose.Schema.Types.Mixed }, // text before the last change
+
     order: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true, index: true },
   },

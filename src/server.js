@@ -12,16 +12,21 @@ import labourBookingRoutes from './routes/labourBookingRoutes.js';
 
 import machineryRoutes from './routes/machineryRoutes.js';
 import machineryBookingRoutes from './routes/machineryBookingRoutes.js';
+import droneRoutes from './routes/droneRoutes.js';
+import droneBookingRoutes from './routes/droneBookingRoutes.js';
+import financeRoutes from './routes/financeRoutes.js';
+import financeApplicationRoutes from './routes/financeApplicationRoutes.js';
 
 import deliveryRoutes from './routes/deliveryRoutes.js';
 
 import doctorRoutes from './routes/doctorRoutes.js';
 import doctorConsultationRoutes from './routes/doctorConsultationRoutes.js';
 
-import articleRoutes from './routes/articleRoutes.js';
+import knowledgeRoutes from './routes/knowledgeRoutes.js';
 import mandiRoutes from './routes/mandiRoutes.js';
 import schemeRoutes from './routes/schemeRoutes.js';
 import soilTestRoutes from './routes/soilTestRoutes.js';
+import warehouseRoutes from './routes/warehouseRoutes.js';
 
 import nurseryRoutes from './routes/nurseryRoutes.js';
 import nurseryCartRoutes from './routes/nurseryCartRoutes.js';
@@ -42,12 +47,11 @@ import adminRoutes from './routes/adminRoutes.js';
 import agriProductRoutes from './routes/agriProductRoutes.js';
 import partnerRoutes from './routes/partnerRoutes.js';
 
-import { startArticleRefreshJob } from './jobs/articleRefreshJob.js';
+import { startKnowledgeJob } from './jobs/knowledgeJob.js';
 import { startAdvisoryRefreshJob } from './jobs/advisoryRefreshJob.js';
-import { startSchemeTranslationJob } from './jobs/schemeTranslationJob.js';
+import { startSchemeUpdateJob } from './jobs/schemeUpdateJob.js';
 import { startSoilTestJob } from './jobs/soilTestJob.js';
 
-import { refreshArticles } from './services/articleService.js';
 
 const app = express();
 
@@ -86,6 +90,15 @@ app.use('/api/machinery', machineryRoutes);
 app.use('/api/machinery-bookings', machineryBookingRoutes);
 
 /*
+ * Drone services
+ */
+app.use('/api/drones', droneRoutes);
+
+app.use('/api/drone-bookings', droneBookingRoutes);
+app.use('/api/finance', financeRoutes);
+app.use('/api/finance-applications', financeApplicationRoutes);
+
+/*
  * Delivery (drivers + shipments)
  */
 app.use('/api/delivery', deliveryRoutes);
@@ -98,9 +111,9 @@ app.use('/api/doctors', doctorRoutes);
 app.use('/api/doctor-consultations', doctorConsultationRoutes);
 
 /*
- * Agriculture Articles
+ * Knowledge Center (daily content in the app language)
  */
-app.use('/api/articles', articleRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
 
 app.use('/api/mandi', mandiRoutes);
 
@@ -113,6 +126,11 @@ app.use('/api/schemes', schemeRoutes);
  * Soil testing (Ekosight partner API)
  */
 app.use('/api/soil-tests', soilTestRoutes);
+
+/*
+ * Private warehouses listed by users
+ */
+app.use('/api/warehouses', warehouseRoutes);
 
 app.use('/api/nursery', nurseryRoutes);
 
@@ -194,41 +212,12 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`KhetiMaster server running on port ${PORT}`);
 
-  /*
-   * Start automatic article refresh.
-   *
-   * Articles will be refreshed according
-   * to ARTICLE_REFRESH_MINUTES in .env
-   * (30 minutes by default).
-   */
-  startArticleRefreshJob();
+  startKnowledgeJob();
 
   /*
    * Daily smart-advisory refresh for every farm.
    */
   startAdvisoryRefreshJob();
-  startSchemeTranslationJob();
+  startSchemeUpdateJob();
   startSoilTestJob();
-
-  /*
-   * Initial article refresh.
-   *
-   * Without this, a fresh MongoDB database
-   * would remain empty until the first
-   * scheduled 30-minute refresh.
-   *
-   * Wait 3 seconds so that MongoDB connection
-   * has time to establish.
-   */
-  setTimeout(async () => {
-    try {
-      console.log('Initial article refresh started...');
-
-      const result = await refreshArticles();
-
-      console.log('Initial article refresh completed:', result);
-    } catch (error) {
-      console.error('Initial article refresh failed:', error);
-    }
-  }, 3000);
 });

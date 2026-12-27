@@ -20,7 +20,7 @@ import { LISTING_KINDS } from '../../data/marketCategories.js';
 import { getLatestAdvisory } from '../../advisory/services/advisory.service.js';
 import { getFieldConditions } from '../../advisory/client/weather.client.js';
 import { fieldCentroid } from '../../advisory/core/geometry/farmGeometry.js';
-import { getLatestArticles } from '../../services/articleService.js';
+import { latestEnglishDay } from '../../services/knowledgeService.js';
 import {
   resolveCrop,
   resolveState,
@@ -888,18 +888,19 @@ const getMyActivityTool = tool({
 
 const getAgriNewsTool = tool({
   name: 'get_agri_news',
-  description: 'Latest agriculture news and government updates (PIB, ICAR, FAO) shown in the app.',
+  description: "Today's agriculture news and farming tips shown in the app's Knowledge Center.",
   parameters: z.object({}),
   async execute() {
-    const articles = await getLatestArticles({ limit: 6 });
+    const day = await latestEnglishDay();
 
     return json({
-      articles: articles.map((article) => ({
-        title: article.title,
-        summary: String(article.description || '').slice(0, 220),
-        source: article.source,
-        date: article.publishedAt ? new Date(article.publishedAt).toISOString().slice(0, 10) : null,
+      date: day?.date || null,
+      news: (day?.news || []).slice(0, 6).map((n) => ({
+        title: n.title,
+        source: n.source,
+        date: n.publishedAt ? new Date(n.publishedAt).toISOString().slice(0, 10) : null,
       })),
+      tips: (day?.tips || []).map((t) => t.text),
     });
   },
 });

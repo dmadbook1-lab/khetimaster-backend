@@ -16,6 +16,10 @@ import mongoose from 'mongoose';
 
 import Machinery from '../models/Machinery.js';
 import MachineryBooking from '../models/MachineryBooking.js';
+import DroneService from '../models/DroneService.js';
+import DroneBooking from '../models/DroneBooking.js';
+import FinanceProduct from '../models/FinanceProduct.js';
+import FinanceApplication from '../models/FinanceApplication.js';
 import Labourer from '../models/Labourer.js';
 import LabourBooking from '../models/LabourBooking.js';
 import Doctor from '../models/Doctor.js';
@@ -24,6 +28,8 @@ import DeliveryPartner from '../models/DeliveryPartner.js';
 import DeliveryBooking from '../models/DeliveryBooking.js';
 
 import * as machinery from './machineryBookingController.js';
+import * as drone from './droneBookingController.js';
+import * as finance from './financeApplicationController.js';
 import * as labour from './labourBookingController.js';
 import * as doctor from './doctorConsultationController.js';
 import * as delivery from './deliveryBookingController.js';
@@ -44,6 +50,34 @@ const TYPES = {
       reject: machinery.rejectMachineryBooking,
       cancel: machinery.cancelMachineryBooking,
       complete: machinery.completeMachineryBooking,
+    },
+  },
+  drone: {
+    Booking: DroneBooking,
+    ref: 'drone',
+    Provider: DroneService,
+    ownerFields: ['owner'],
+    providerFields: 'name ownerName owner',
+    customer: 'farmer',
+    actions: {
+      accept: drone.acceptDroneBooking,
+      reject: drone.rejectDroneBooking,
+      cancel: drone.cancelDroneBooking,
+      complete: drone.completeDroneBooking,
+    },
+  },
+  finance: {
+    Booking: FinanceApplication,
+    ref: 'product',
+    Provider: FinanceProduct,
+    ownerFields: ['owner'],
+    providerFields: 'name providerName kind owner',
+    customer: 'applicant',
+    actions: {
+      review: finance.reviewApplication,
+      accept: finance.approveApplication,
+      reject: finance.rejectApplication,
+      complete: finance.completeApplication,
     },
   },
   labour: {
@@ -97,7 +131,16 @@ const typeOf = (name) => {
   return TYPES[name];
 };
 
-const CONTACT_SHARED = ['accepted', 'confirmed', 'arrived', 'picked_up', 'delivered', 'completed'];
+const CONTACT_SHARED = [
+  'accepted',
+  'confirmed',
+  'arrived',
+  'picked_up',
+  'delivered',
+  'completed',
+  'in_review',
+  'approved',
+];
 
 const hidePrivate = (booking, type) => {
   const shared = CONTACT_SHARED.includes(booking.status);

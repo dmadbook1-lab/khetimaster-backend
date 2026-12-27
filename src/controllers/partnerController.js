@@ -10,6 +10,8 @@ import User from '../models/User.js';
 import AgriProduct from '../models/AgriProduct.js';
 import AgriOrder from '../models/AgriOrder.js';
 import Machinery from '../models/Machinery.js';
+import DroneService from '../models/DroneService.js';
+import FinanceProduct from '../models/FinanceProduct.js';
 import Plant from '../models/Plant.js';
 import MarketListing from '../models/MarketListing.js';
 import DairyProduct from '../models/DairyProduct.js';
@@ -69,8 +71,10 @@ export const getPartnerDashboard = handleApi('Failed to load the dashboard', asy
   const count = (Model, field, extra = {}) => Model.countDocuments({ ...ownedBy(req, field), ...extra });
   const notDeleted = { status: { $ne: 'DELETED' } };
 
-  const [machinery, plants, trade, dairy, labourers, doctors, drivers] = await Promise.all([
+  const [machinery, drones, finance, plants, trade, dairy, labourers, doctors, drivers] = await Promise.all([
     count(Machinery, 'owner'),
+    count(DroneService, 'owner'),
+    count(FinanceProduct, 'owner'),
     count(Plant, 'seller.userId'),
     count(MarketListing, 'seller', notDeleted),
     count(DairyProduct, 'user', notDeleted),
@@ -105,6 +109,8 @@ export const getPartnerDashboard = handleApi('Failed to load the dashboard', asy
     },
     services: {
       machinery,
+      drones,
+      finance,
       plants,
       'market-listings': trade,
       'dairy-products': dairy,
@@ -182,6 +188,8 @@ export async function hidePartnerListings(userId) {
   await Promise.all([
     AgriProduct.updateMany({ partner: userId }, hide),
     Machinery.updateMany({ owner: userId }, hide),
+    DroneService.updateMany({ owner: userId }, hide),
+    FinanceProduct.updateMany({ owner: userId }, hide),
     Plant.updateMany({ 'seller.userId': userId }, hide),
     MarketListing.updateMany({ seller: userId, status: 'ACTIVE' }, { $set: { status: 'PAUSED' } }),
     DairyProduct.updateMany({ user: userId, status: 'ACTIVE' }, { $set: { status: 'PAUSED' } }),

@@ -1,6 +1,6 @@
 import * as adminService from '../admin/adminService.js';
 import { AdminError } from '../admin/adminService.js';
-import { refreshArticles } from '../services/articleService.js';
+import { prepareToday } from '../services/knowledgeService.js';
 import SoilTest from '../models/SoilTest.js';
 import Scheme from '../models/Scheme.js';
 import { isConfigured as soilConfigured } from '../services/ekosightService.js';
@@ -86,12 +86,12 @@ export const deleteResource = handle('Failed to delete record', (req) =>
 
 /*
 |--------------------------------------------------------------------------
-| ARTICLES
+| KNOWLEDGE CENTER
 |--------------------------------------------------------------------------
 */
 
-export const refreshArticlesNow = handle('Failed to refresh articles', async () => ({
-  result: await refreshArticles(),
+export const prepareKnowledgeNow = handle('Failed to prepare knowledge content', async () => ({
+  result: await prepareToday(),
 }));
 
 /*
